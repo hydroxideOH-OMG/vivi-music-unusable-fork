@@ -6,7 +6,6 @@
 package com.music.vivi.ui.player
 
 import android.annotation.SuppressLint
-import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -109,7 +108,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -361,67 +359,167 @@ fun Queue(
         },
         collapsedContent = {
             if (useNewPlayerDesign) {
-                val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-                val shuffleModeEnabledInside by playerConnection.shuffleModeEnabled.collectAsState()
-                val inactiveToolbarBg = if (playerBackground == PlayerBackgroundStyle.DEFAULT) {
-                    MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.85f)
-                } else {
-                    TextBackgroundColor.copy(alpha = 0.14f)
-                }
-                val inactiveToolbarFg = if (playerBackground == PlayerBackgroundStyle.DEFAULT) {
-                    MaterialTheme.colorScheme.onSurface
-                } else {
-                    TextBackgroundColor
-                }
+                // New design
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 30.dp, vertical = 12.dp)
+                        .windowInsetsPadding(
+                            WindowInsets.systemBars.only(
+                                WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal
+                            ),
+                        ),
+                ) {
+                    val buttonSize = 42.dp
+                    val iconSize = 24.dp
+                    val queueShape = RoundedCornerShape(
+                        topStart = 50.dp, bottomStart = 50.dp,
+                        topEnd = 3.dp, bottomEnd = 3.dp
+                    )
+                    val middleShape = RoundedCornerShape(3.dp)
+                    val repeatShape = RoundedCornerShape(
+                        topStart = 3.dp, bottomStart = 3.dp,
+                        topEnd = 50.dp, bottomEnd = 50.dp
+                    )
 
-                ExpressiveBottomToolbar(
-                    sleepTimerEnabled = sleepTimerEnabled,
-                    sleepTimerText = if (sleepTimerEnabled) makeTimeString(sleepTimerTimeLeft) else null,
-                    showInlineLyrics = showInlineLyrics,
-                    showCommentButton = showCommentButton,
-                    showCommentSheet = showCommentSheet,
-                    shuffleModeEnabled = shuffleModeEnabledInside,
-                    repeatMode = repeatMode,
-                    isListenTogetherGuest = isListenTogetherGuest,
-                    isLandscape = isLandscape,
-                    activeContainerColor = textButtonColor,
-                    activeContentColor = iconButtonColor,
-                    inactiveContainerColor = inactiveToolbarBg,
-                    inactiveContentColor = inactiveToolbarFg,
-                    onOpenQueue = { state.expandSoft() },
-                    onToggleSleepTimer = {
-                        if (sleepTimerEnabled) {
-                            playerConnection.service.sleepTimer.clear()
-                        } else {
-                            showSleepTimerDialog = true
-                        }
-                    },
-                    onToggleLyrics = onToggleLyrics,
-                    onOpenComments = { showCommentSheet = true },
-                    onToggleShuffle = {
-                        playerConnection.player.shuffleModeEnabled = !shuffleModeEnabledInside
-                    },
-                    onToggleRepeat = {
-                        playerConnection.player.toggleRepeatMode()
-                    },
-                    onOpenMoreMenu = {
-                        menuState.show {
-                            PlayerMenu(
-                                mediaMetadata = mediaMetadata,
-                                navController = navController,
-                                playerBottomSheetState = playerBottomSheetState,
-                                onShowDetailsDialog = {
-                                    mediaMetadata?.id?.let {
-                                        bottomSheetPageState.show {
-                                            ShowMediaInfo(it)
-                                        }
-                                    }
-                                },
-                                onDismiss = menuState::dismiss
-                            )
-                        }
-                    },
-                )
+//                    Spacer(modifier = Modifier.weight(1f))
+
+                    PlayerQueueButton(
+                        icon = R.drawable.queue_music,
+                        onClick = { state.expandSoft() },
+                        isActive = false,
+                        shape = queueShape,
+                        modifier = Modifier.size(buttonSize),
+                        textButtonColor = textButtonColor,
+                        iconButtonColor = iconButtonColor,
+                        iconSize = iconSize,
+                        textBackgroundColor = TextBackgroundColor,
+                        playerBackground = playerBackground
+                    )
+
+                    PlayerQueueButton(
+                        icon = R.drawable.timer,
+                        onClick = {
+                            if (sleepTimerEnabled) {
+                                playerConnection.service.sleepTimer.clear()
+                            } else {
+                                showSleepTimerDialog = true
+                            }
+                        },
+                        isActive = sleepTimerEnabled,
+                        enabled = !isListenTogetherGuest,
+                        shape = middleShape,
+                        modifier = Modifier.size(buttonSize),
+                        textButtonColor = textButtonColor,
+                        iconButtonColor = iconButtonColor,
+                        text = if (sleepTimerEnabled) makeTimeString(sleepTimerTimeLeft) else null,
+                        iconSize = iconSize,
+                        textBackgroundColor = TextBackgroundColor,
+                        playerBackground = playerBackground
+                    )
+
+                    PlayerQueueButton(
+                        icon = R.drawable.lyrics,
+                        onClick = { onToggleLyrics() },
+                        isActive = showInlineLyrics,
+                        shape = middleShape,
+                        modifier = Modifier.size(buttonSize),
+                        textButtonColor = textButtonColor,
+                        iconButtonColor = iconButtonColor,
+                        iconSize = iconSize,
+                        textBackgroundColor = TextBackgroundColor,
+                        playerBackground = playerBackground
+                    )
+
+                    if (showCommentButton) {
+                        PlayerQueueButton(
+                            icon = R.drawable.chat_msg,
+                            onClick = { showCommentSheet = true },
+                            isActive = showCommentSheet,
+                            shape = middleShape,
+                            modifier = Modifier.size(buttonSize),
+                            textButtonColor = textButtonColor,
+                            iconButtonColor = iconButtonColor,
+                            iconSize = iconSize,
+                            textBackgroundColor = TextBackgroundColor,
+                            playerBackground = playerBackground
+                        )
+                    }
+
+                    val shuffleModeEnabledInside by playerConnection.shuffleModeEnabled.collectAsState()
+                    PlayerQueueButton(
+                        icon = R.drawable.shuffle,
+                        onClick = {
+                            playerConnection.player.shuffleModeEnabled = !shuffleModeEnabledInside
+                        },
+                        isActive = shuffleModeEnabledInside,
+                        enabled = !isListenTogetherGuest,
+                        shape = middleShape,
+                        modifier = Modifier.size(buttonSize),
+                        textButtonColor = textButtonColor,
+                        iconButtonColor = iconButtonColor,
+                        iconSize = iconSize,
+                        textBackgroundColor = TextBackgroundColor,
+                        playerBackground = playerBackground
+                    )
+
+
+                    PlayerQueueButton(
+                        icon = when (repeatMode) {
+                            Player.REPEAT_MODE_ALL -> R.drawable.repeat
+                            Player.REPEAT_MODE_ONE -> R.drawable.repeat_one
+                            else -> R.drawable.repeat
+                        },
+                        onClick = {
+                            playerConnection.player.toggleRepeatMode()
+                        },
+                        isActive = repeatMode != Player.REPEAT_MODE_OFF,
+                        enabled = !isListenTogetherGuest,
+                        shape = repeatShape,
+                        modifier = Modifier.size(buttonSize),
+                        textButtonColor = textButtonColor,
+                        iconButtonColor = iconButtonColor,
+                        iconSize = iconSize,
+                        textBackgroundColor = TextBackgroundColor,
+                        playerBackground = playerBackground
+                    )
+
+                    Spacer(modifier = Modifier.weight(1f))
+
+                    Box(
+                        modifier = Modifier
+                            .size(buttonSize)
+                            .clip(CircleShape)
+                            .background(textButtonColor)
+                            .clickable {
+                                menuState.show {
+                                    PlayerMenu(
+                                        mediaMetadata = mediaMetadata,
+                                        navController = navController,
+                                        playerBottomSheetState = playerBottomSheetState,
+                                        onShowDetailsDialog = {
+                                            mediaMetadata?.id?.let {
+                                                bottomSheetPageState.show {
+                                                    ShowMediaInfo(it)
+                                                }
+                                            }
+                                        },
+                                        onDismiss = menuState::dismiss
+                                    )
+                                }
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.more_vert),
+                            contentDescription = null,
+                            modifier = Modifier.size(iconSize),
+                            tint = iconButtonColor
+                        )
+                    }
+                }
             }
             if (showAudioDeviceBottomSheet) {
                 AudioDeviceBottomSheet(onDismiss = { showAudioDeviceBottomSheet = false })

@@ -177,7 +177,7 @@
     <string name="glow_animated">Glow motion</string>
     <string name="live_mesh">Live Mesh</string>
     <string name="classic_player">Apple player</string>
-    <string name="new_player_design">Expressive player</string>
+    <string name="new_player_design">M3e player</string>
     <string name="player_design">Player</string>
     <string name="player_v2">Apple Music v17</string>
     <string name="use_expressive_album_design">Expressive album design</string>
@@ -1381,17 +1381,4 @@
     <string name="stats_listening_summary_desc">Listening summary</string>
     <string name="stats_wrapped_desc">Wrapped</string>
     <string name="stats_more_options">More options</string>
-
-    <!-- Expressive Player -->
-    <string name="player_minimize">Minimize player</string>
-    <string name="player_more_options">More options</string>
-    <string name="player_download">Download</string>
-    <string name="player_downloaded">Downloaded</string>
-    <string name="player_like">Like</string>
-    <string name="player_unlike">Unlike</string>
-    <string name="player_fullscreen_lyrics">Fullscreen lyrics</string>
-    <string name="player_lyrics_options">Lyrics options</string>
-    <string name="player_skip_previous">Previous track</string>
-    <string name="player_skip_next">Next track</string>
-    <string name="player_comments">Comments</string>
 </resources>

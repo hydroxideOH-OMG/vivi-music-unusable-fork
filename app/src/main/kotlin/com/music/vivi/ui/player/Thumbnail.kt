@@ -6,10 +6,17 @@
 package com.music.vivi.ui.player
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
@@ -84,6 +91,7 @@ import coil3.compose.AsyncImage
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import com.music.vivi.LocalListenTogetherManager
 import com.music.vivi.LocalPlayerConnection
 import com.music.vivi.R
 import com.music.vivi.constants.CropAlbumArtKey
@@ -99,6 +107,8 @@ import com.music.vivi.constants.SeekExtraSeconds
 import com.music.vivi.constants.SwipeThumbnailKey
 import com.music.vivi.constants.ThumbnailCornerRadiusKey
 import com.music.vivi.constants.ThumbnailCornerRadius
+import com.music.vivi.listentogether.RoomRole
+import com.music.vivi.ui.component.CastButton
 import com.music.vivi.utils.rememberEnumPreference
 import com.music.vivi.constants.CanvasLoadOnlyWifiKey
 import com.music.vivi.constants.MaxMotionArtworkCacheSizeKey
@@ -324,8 +334,6 @@ fun Thumbnail(
     isPlayerExpanded: () -> Boolean = { true },
     isLandscape: Boolean = false,
     isListenTogetherGuest: Boolean = false,
-    showHeader: Boolean = true,
-    onCollapse: () -> Unit = {},
 ) {
     val playerConnection = LocalPlayerConnection.current ?: return
     val context = LocalContext.current
@@ -469,25 +477,19 @@ fun Thumbnail(
             exit = fadeOut(),
             modifier = Modifier
                 .fillMaxSize()
-                .then(if (!isLandscape && useNewPlayerDesign && showHeader) Modifier.windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility) else Modifier),
+                .then(if (!isLandscape && useNewPlayerDesign) Modifier.windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility) else Modifier),
         ) {
             Column(
                 modifier = Modifier.fillMaxSize(),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = if (isLandscape) Arrangement.Center else Arrangement.Top
             ) {
-                // Expressive header - shown here only when caller does not render its own header
-                if (!isLandscape && useNewPlayerDesign && showHeader) {
-                    ExpressivePlayerHeader(
+                // Now Playing header - hide in landscape mode and in old player
+                if (!isLandscape && useNewPlayerDesign) {
+                    ThumbnailHeader(
                         queueTitle = queueTitle,
                         albumTitle = mediaMetadata?.album?.title,
-                        textColor = textBackgroundColor,
-                        pillContainerColor = if (playerBackground == PlayerBackgroundStyle.DEFAULT) {
-                            MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.85f)
-                        } else {
-                            textBackgroundColor.copy(alpha = 0.14f)
-                        },
-                        onCollapse = onCollapse,
+                        textColor = textBackgroundColor
                     )
                 }
                 
@@ -583,6 +585,72 @@ fun Thumbnail(
 }
 
 /**
+ * Header component showing "Now Playing" and queue/album title.
+ */
+@Composable
+private fun ThumbnailHeader(
+    queueTitle: String?,
+    albumTitle: String?,
+    textColor: Color,
+    modifier: Modifier = Modifier
+) {
+    val listenTogetherManager = LocalListenTogetherManager.current
+    val listenTogetherRoleState = listenTogetherManager?.role?.collectAsState(initial = RoomRole.NONE)
+    val isListenTogetherGuest = listenTogetherRoleState?.value == RoomRole.GUEST
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .align(Alignment.Center)
+                .padding(horizontal = 48.dp)
+        ) {
+            // Listen Together indicator
+            if (listenTogetherRoleState?.value != RoomRole.NONE) {
+                Text(
+                    text = if (listenTogetherRoleState?.value == RoomRole.HOST) "Hosting Listen Together" else "Listening Together",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = textColor
+                )
+            } else {
+                Text(
+                    text = stringResource(R.string.now_playing),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = textColor
+                )
+            }
+            val playingFrom = albumTitle ?: queueTitle // Prioritize album title
+            androidx.compose.animation.AnimatedContent(
+                targetState = playingFrom,
+                transitionSpec = { androidx.compose.animation.fadeIn() togetherWith androidx.compose.animation.fadeOut() },
+                label = "NowPlayingAnimation"
+            ) { text ->
+                if (!text.isNullOrBlank()) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = text,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = textColor.copy(alpha = 0.8f),
+                        maxLines = 1,
+                        modifier = Modifier.basicMarquee()
+                    )
+                }
+            }
+        }
+
+        CastButton(
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .size(24.dp),
+            tintColor = textColor
+        )
+    }
+}
+
+/**
  * Individual thumbnail item in the carousel.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -611,7 +679,17 @@ private fun ThumbnailItem(
     val playerThumbnailShadowElevation by rememberPreference(PlayerThumbnailShadowElevationKey, defaultValue = 8f)
     val isPlaying by playerConnection.isPlaying.collectAsState()
     val isCurrentItem = item.mediaId == currentMediaId
-    val rotation = rememberSmoothCloverRotation(isActive = isPlaying && rotatingThumbnail && isCurrentItem)
+    
+    val infiniteTransition = rememberInfiniteTransition(label = "ThumbnailRotation")
+    val rotation by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = if (isPlaying && rotatingThumbnail && isCurrentItem) 360f else 0f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(20000, easing = LinearEasing),
+            repeatMode = androidx.compose.animation.core.RepeatMode.Restart
+        ),
+        label = "Rotation"
+    )
 
     val incrementalSeekSkipEnabled by rememberPreference(SeekExtraSeconds, defaultValue = false)
     var skipMultiplier by remember { mutableIntStateOf(1) }
@@ -679,7 +757,7 @@ private fun ThumbnailItem(
             modifier = Modifier
                 .size(dimensions.thumbnailSize)
                 .graphicsLayer {
-                    rotationZ = rotation.value
+                    rotationZ = rotation
                 }
                 .then(
                     if (showPlayerThumbnailShadow) {
@@ -709,7 +787,7 @@ private fun ThumbnailItem(
                     .size(dimensions.thumbnailSize)
                     .clip(shape)
                     .graphicsLayer {
-                        rotationZ = -rotation.value
+                        rotationZ = -rotation
                     }
             ) {
                 if (hidePlayerThumbnail) {
