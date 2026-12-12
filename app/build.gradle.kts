@@ -160,10 +160,6 @@ buildTypes {
         buildConfig = true
     }
 
-    vcsInfo {
-        include = false
-    }
-
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false
