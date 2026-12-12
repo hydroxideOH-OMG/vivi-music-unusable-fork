@@ -6,8 +6,7 @@ package com.music.jiosaavn.network
 
 import android.util.Base64
 import io.ktor.client.HttpClient
-import io.ktor.client.engine.cio.CIO
-import io.ktor.client.engine.cio.endpoint
+import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
@@ -29,16 +28,7 @@ object SaavnClient {
     }
 
     val client: HttpClient by lazy {
-        HttpClient(CIO) {
-            engine {
-                maxConnectionsCount = 32
-                endpoint {
-                    maxConnectionsPerRoute = 16
-                    pipelineMaxSize = 20
-                    keepAliveTime = 60_000
-                    connectAttempts = 2
-                }
-            }
+        HttpClient(OkHttp) {
             install(ContentNegotiation) { json(json) }
             install(HttpTimeout) {
                 // Keep timeouts short so that a slow/unavailable Saavn response
@@ -65,7 +55,7 @@ object SaavnClient {
     }
 
     fun createRangeClient(): HttpClient {
-        return HttpClient(CIO) {
+        return HttpClient(OkHttp) {
             install(HttpTimeout) {
                 requestTimeoutMillis = 4_000
                 connectTimeoutMillis = 2_000

@@ -10,6 +10,7 @@ import com.music.kugou.models.SearchLyricsResponse
 import com.music.kugou.models.SearchSongResponse
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.compression.ContentEncoding
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.get
@@ -28,7 +29,7 @@ import java.util.zip.Inflater
 import kotlin.math.abs
 
 @OptIn(ExperimentalSerializationApi::class, ExperimentalEncodingApi::class)
-private val client = HttpClient {
+private val client = HttpClient(OkHttp) {
     expectSuccess = true
 
     install(ContentNegotiation) {

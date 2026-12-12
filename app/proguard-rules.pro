@@ -93,7 +93,7 @@
 -keep class com.music.vivi.models.PersistPlayerState { *; }
 -keep class com.music.vivi.models.QueueData { *; }
 -keep class com.music.vivi.models.QueueType { *; }
--keep class com.music.vivi.playback.queues.** { *; }
+-keepclassmembers class com.music.vivi.playback.queues.** { *; }
 -keepclassmembers class * implements java.io.Serializable {
     private void writeObject(java.io.ObjectOutputStream);
     private void readObject(java.io.ObjectInputStream);
@@ -103,8 +103,7 @@
 ## 11. UCrop
 ##──────────────────────────────────────────────────────────────────────────────
 -dontwarn com.yalantis.ucrop**
--keep class com.yalantis.ucrop** { *; }
--keep interface com.yalantis.ucrop** { *; }
+-keep class com.yalantis.ucrop.UCropActivity { *; }
 
 ##──────────────────────────────────────────────────────────────────────────────
 ## 12. Google Cast
@@ -125,7 +124,6 @@
 ##──────────────────────────────────────────────────────────────────────────────
 ## 15. Shazam Models
 ##──────────────────────────────────────────────────────────────────────────────
--keep class com.music.shazamkit.models.** { *; }
 -keepclassmembers class com.music.shazamkit.models.** { *; }
 -keepclassmembers class com.music.shazamkit.models.** {
     *** Companion;
@@ -137,7 +135,6 @@
 ##──────────────────────────────────────────────────────────────────────────────
 ## 16. Listen Together
 ##──────────────────────────────────────────────────────────────────────────────
--keep class com.music.vivi.listentogether.** { *; }
 -keepclassmembers class com.music.vivi.listentogether.** { *; }
 -keepclassmembers class com.music.vivi.listentogether.** {
     *** Companion;
@@ -160,13 +157,11 @@
 ##──────────────────────────────────────────────────────────────────────────────
 ## 19. InnerTube module (music API models)
 ##──────────────────────────────────────────────────────────────────────────────
--keep class com.music.innertube.** { *; }
 -keepclassmembers class com.music.innertube.** { *; }
 
 ##──────────────────────────────────────────────────────────────────────────────
 ## 20. InnerTubeX Network Engine
 ##──────────────────────────────────────────────────────────────────────────────
--keep class com.metrolist.innertubex.** { *; }
 -keepclassmembers class com.metrolist.innertubex.** { *; }
 -dontwarn com.metrolist.innertubex.**
 

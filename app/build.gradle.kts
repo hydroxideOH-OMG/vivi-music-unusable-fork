@@ -67,22 +67,27 @@ android {
         
         create("universal") {
             dimension = "abi"
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64") }
             buildConfigField("String", "ARCHITECTURE", "\"universal\"")
         }
         create("arm64") {
             dimension = "abi"
+            ndk { abiFilters += listOf("arm64-v8a") }
             buildConfigField("String", "ARCHITECTURE", "\"arm64\"")
         }
         create("armeabi") {
             dimension = "abi"
+            ndk { abiFilters += listOf("armeabi-v7a") }
             buildConfigField("String", "ARCHITECTURE", "\"armeabi\"")
         }
         create("x86") {
             dimension = "abi"
+            ndk { abiFilters += listOf("x86") }
             buildConfigField("String", "ARCHITECTURE", "\"x86\"")
         }
         create("x86_64") {
             dimension = "abi"
+            ndk { abiFilters += listOf("x86_64") }
             buildConfigField("String", "ARCHITECTURE", "\"x86_64\"")
         }
     }
@@ -155,6 +160,10 @@ buildTypes {
         buildConfig = true
     }
 
+    vcsInfo {
+        include = false
+    }
+
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false
@@ -175,7 +184,7 @@ buildTypes {
 
     packaging {
         jniLibs {
-            useLegacyPackaging = false
+            useLegacyPackaging = true
             keepDebugSymbols += listOf(
                 "**/libandroidx.graphics.path.so",
                 "**/libdatastore_shared_counter.so"
@@ -277,8 +286,6 @@ dependencies {
     implementation(libs.room.runtime)
     ksp(libs.room.compiler)
     implementation(libs.room.ktx)
-
-    implementation(libs.apache.lang3)
 
     implementation(libs.hilt)
     ksp(libs.hilt.compiler)
